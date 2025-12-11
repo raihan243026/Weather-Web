@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Forecast App</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"
+        xintegrity="sha512-iBBXm8fW90+nuLcSKlbmrPcLa0OT92xO1BIsZ+ywDWZCvqsWgccV3gFoRBv0z+8dLJgyAHIhR35VZc2oM/gI1w=="
+        crossorigin="anonymous" referrerpolicy="no-referrer" />
+</head>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        min-height: 100vh;
+        background-color: #1e3a8a; /* Fallback color */
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-size: cover;
+        transition: background-image 1s ease-in-out;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        position: relative; /* Needed for the overlay */
+    }
+
+    /* Background Overlay for better text contrast */
+    body::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.4);
+        z-index: 0;
+    }
+
+    .app-main {
+        position: relative;
+        z-index: 10;
+        width: 90%; /* Mobile First */
+        max-width: 450px; /* Max width for desktop */
+        margin: 0 auto;
+        padding: 25px;
+        text-align: center;
+        border-radius: 15px;
+        /* Modern, subtle shadow */
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.25), 0 6px 6px rgba(0, 0, 0, 0.22);
+        
+        /* Light, translucent glassmorphism effect */
+        background: rgba(255, 255, 255, 0.2);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .app-main>* {
+        margin-bottom: 20px;
+    }
+
+    .header h4 {
+        color: #fff;
+        font-weight: 800;
+        font-size: 1.8rem;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .input-box {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.95);
+        color: #333;
+        font-weight: 500;
+        border: none;
+        font-size: 1.2rem;
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+        outline: none;
+        transition: box-shadow 0.3s;
+    }
+
+    .input-box:focus {
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.5);
+    }
+
+    .weather-body {
+        color: #fff;
+        padding: 15px 20px;
+        line-height: 1.5rem;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.3);
+        display: none;
+        text-align: left;
+    }
+
+    .location-details .city {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .location-details .date {
+        font-size: 0.9rem;
+        font-weight: 400;
+        opacity: 0.8;
+    }
+
+    .weather-status {
+        padding-top: 20px;
+        text-align: center;
+    }
+
+    .temp {
+        font-size: 4rem;
+        font-weight: 900;
+        margin-top: 10px;
+        margin-bottom: 10px;
+        text-shadow: 2px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    .weather {
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+    }
+
+    .min-max {
+        font-size: 1rem;
+        font-weight: 500;
+        margin-top: 10px;
+    }
+    
+    hr {
+        border-color: rgba(255, 255, 255, 0.4);
+        margin: 15px 0;
+    }
+
+    .day-details {
+        text-align: center;
+    }
+
+    .day-details .basic {
+        font-size: 1rem;
+        line-height: 1.8;
+        font-weight: 300;
+    }
+
+    /* Responsive adjustments */
+    @media screen and (min-width: 768px) {
+        .app-main {
+            width: 70%;
+            max-width: 550px;
+        }
+
+        .header h4 {
+            font-size: 2.2rem;
+        }
+
+        .temp {
+            font-size: 5rem;
+        }
+    }
+
+    @media screen and (min-width: 1024px) {
+        .app-main {
+            width: 30vw;
+            max-width: 400px;
+        }
+    }
+    
+    /* --- Custom Modal Styling (Replaces SweetAlert) --- */
+    #custom-modal {
+        display: none; /* Hidden by default */
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(3px);
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+
+    #custom-modal.show {
+        display: flex;
+        opacity: 1;
+    }
+
+    .modal-content {
+        background-color: #fefefe;
+        padding: 30px;
+        border-radius: 12px;
+        width: 80%;
+        max-width: 350px;
+        text-align: center;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        animation: dropIn 0.3s ease-out;
+    }
+
+    @keyframes dropIn {
+        from {
+            transform: translateY(-50px);
+            opacity: 0;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .modal-content h5 {
+        font-size: 1.5rem;
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .modal-content p {
+        margin-bottom: 20px;
+        color: #666;
+    }
+
+    .modal-button {
+        background-color: #1e3a8a;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        text-align: center;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+    }
+
+    .modal-button:hover {
+        background-color: #1d4ed8;
+    }
+
+    .error-type h5 { color: #dc2626; }
+    .warning-type h5 { color: #facc15; }
+
+</style>
+
+<body>
+    <!-- Main Weather App Container -->
+    <div class="app-main" id="parent">
+        <div class="header">
+            <h4>Get Weather Forecast</h4>
+        </div>
+        <div class="searchInputBox">
+            <input type="text" id="input-box" class="input-box" placeholder="Enter city name..." autocomplete="off">
+        </div>
+        <div class="weather-body" id="weather-body">
+            <!-- Weather details will be inserted here by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Custom Modal Structure -->
+    <div id="custom-modal">
+        <div class="modal-content">
+            <h5 id="modal-title"></h5>
+            <p id="modal-message"></p>
+            <button class="modal-button" onclick="document.getElementById('custom-modal').classList.remove('show');">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration (Note: OpenWeatherMap free tier API key is for non-commercial use)
+        const weatherApi = {
+            key: '4eb3703790b356562054106543b748b2',
+            baseUrl: 'https://api.openweathermap.org/data/2.5/weather'
+        }
+
+        // External Image URLs for dynamic backgrounds (using Unsplash source for variety)
+        const weatherBackgrounds = {
+            'Clouds': 'https://source.unsplash.com/random/1600x900/?cloudy,sky',
+            'Rain': 'https://source.unsplash.com/random/1600x900/?rainy,street',
+            'Clear': 'https://source.unsplash.com/random/1600x900/?clear,sky,sunny',
+            'Snow': 'https://source.unsplash.com/random/1600x900/?snow,mountain',
+            'Thunderstorm': 'https://source.unsplash.com/random/1600x900/?lightning,storm',
+            'Drizzle': 'https://source.unsplash.com/random/1600x900/?drizzle,fog',
+            'Mist': 'https://source.unsplash.com/random/1600x900/?mist,fog',
+            'Haze': 'https://source.unsplash.com/random/1600x900/?haze,smog',
+            'Fog': 'https://source.unsplash.com/random/1600x900/?fog,cold',
+            'Default': 'https://source.unsplash.com/random/1600x900/?weather,nature', // Fallback
+        };
+
+        // General scenic backgrounds for random cycling
+        const randomBackgrounds = [
+            'https://source.unsplash.com/random/1600x900/?scenic,landscape',
+            'https://source.unsplash.com/random/1600x900/?ocean,sunset',
+            'https://source.unsplash.com/random/1600x900/?mountain,view',
+            'https://source.unsplash.com/random/1600x900/?forest,path'
+        ];
+        
+        let randomBgInterval = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Start the random background changer when the app loads
+            startRandomBackgrounds();
+        });
+
+
+        // Custom Modal Function (replaces swal/alert)
+        function showCustomModal(title, message, type = 'default') {
+            const modal = document.getElementById('custom-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            const modalContent = modal.querySelector('.modal-content');
+
+            // Set content
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+
+            // Apply type class for styling (e.g., error/warning)
+            modalContent.className = 'modal-content'; // Reset classes
+            if (type === 'error') {
+                modalContent.classList.add('error-type');
+            } else if (type === 'warning') {
+                modalContent.classList.add('warning-type');
+            }
+
+            // Show the modal
+            modal.classList.add('show');
+        }
+
+        // Function to start cycling through random backgrounds
+        function startRandomBackgrounds() {
+            if (randomBgInterval) clearInterval(randomBgInterval);
+
+            // Immediately set the first random background
+            document.body.style.backgroundImage = `url(${randomBackgrounds[Math.floor(Math.random() * randomBackgrounds.length)]})`;
+
+            randomBgInterval = setInterval(() => {
+                const randomIndex = Math.floor(Math.random() * randomBackgrounds.length);
+                document.body.style.backgroundImage = `url(${randomBackgrounds[randomIndex]})`;
+            }, 15000); // Change every 15 seconds
+        }
+
+        // Event listener for Enter key press
+        const searchInputBox = document.getElementById('input-box');
+        searchInputBox.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                getWeatherReport(searchInputBox.value);
+            }
+        });
+
+        // Get weather report from API
+        function getWeatherReport(city) {
+            if (!city) {
+                showCustomModal("Input Required", "Please enter a city name to get the weather report.", "error");
+                return;
+            }
+
+            // Stop the random background rotation when searching
+            if (randomBgInterval) clearInterval(randomBgInterval);
+
+            fetch(`${weatherApi.baseUrl}?q=${city}&appid=${weatherApi.key}&units=metric`)
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => { throw new Error(data.message) });
+                    }
+                    return response.json();
+                })
+                .then(showWeatherReport)
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    showCustomModal("City Not Found", "The city you entered could not be found. Please check the spelling.", "warning");
+                    // Reset to random background on error
+                    startRandomBackgrounds();
+                    resetApp();
+                });
+        }
+
+        // Display weather report
+        function showWeatherReport(weather) {
+            // Check for API error codes explicitly, though fetch.catch should handle 4xx/5xx
+            if (weather.cod === '404') {
+                showCustomModal("City Not Found", "The entered city did not match any records.", "warning");
+                startRandomBackgrounds();
+                resetApp();
+                return;
+            }
+
+            const weatherBody = document.getElementById('weather-body');
+            weatherBody.style.display = 'block';
+
+            const todayDate = new Date();
+            const weatherStatus = weather.weather[0].main;
+
+            weatherBody.innerHTML =
+                `
+                <div class="location-deatils">
+                    <div class="city" id="city">${weather.name}, ${weather.sys.country}</div>
+                    <div class="date" id="date"> ${dateManage(todayDate)}</div>
+                </div>
+                <div class="weather-status">
+                    <div class="temp" id="temp">${Math.round(weather.main.temp)}&deg;C </div>
+                    <div class="weather" id="weather"> 
+                        ${weatherStatus} 
+                        <i class="${getIconClass(weatherStatus)}"></i> 
+                    </div>
+                    <div class="min-max" id="min-max">${Math.floor(weather.main.temp_min)}&deg;C (min) / ${Math.ceil(weather.main.temp_max)}&deg;C (max) </div>
+                    <div id="updated_on">Updated as of ${getTime(todayDate)}</div>
+                </div>
+                <hr>
+                <div class="day-details">
+                    <div class="basic">
+                        Feels like ${Math.round(weather.main.feels_like)}&deg;C <br>
+                        Humidity ${weather.main.humidity}% | Pressure ${weather.main.pressure} hPa <br> 
+                        Wind Speed ${weather.wind.speed} m/s
+                    </div>
+                </div>
+                `;
+
+            // Change background based on weather status
+            changeBg(weatherStatus);
+            resetInput();
+        }
+
+
+        // Function to change the dynamic background based on weather status
+        function changeBg(status) {
+            const bgUrl = weatherBackgrounds[status] || weatherBackgrounds['Default'];
+            
+            // Use Unsplash source URL with onerror fallback
+            document.body.style.backgroundImage = `url(${bgUrl})`;
+
+            // Stop random rotation once a specific weather background is set
+            if (randomBgInterval) clearInterval(randomBgInterval);
+            randomBgInterval = null;
+        }
+
+        // Function for icon class mapping
+        function getIconClass(classarg) {
+            switch (classarg) {
+                case 'Rain':
+                case 'Drizzle':
+                    return 'fas fa-cloud-showers-heavy';
+                case 'Clouds':
+                    return 'fas fa-cloud';
+                case 'Clear':
+                    return 'fas fa-sun';
+                case 'Snow':
+                    return 'fas fa-snowflake';
+                case 'Thunderstorm':
+                    return 'fas fa-bolt';
+                case 'Mist':
+                case 'Haze':
+                case 'Fog':
+                    return 'fas fa-smog';
+                default:
+                    return 'fas fa-cloud-sun';
+            }
+        }
+
+        // Function to reset the input box
+        function resetInput() {
+            document.getElementById('input-box').value = "";
+        }
+
+        // Function to hide weather body and reset
+        function resetApp() {
+            document.getElementById('weather-body').style.display = 'none';
+        }
+
+        // Date management
+        function dateManage(dateArg) {
+            const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+            const year = dateArg.getFullYear();
+            const month = months[dateArg.getMonth()];
+            const date = dateArg.getDate();
+            const day = days[dateArg.getDay()];
+
+            return `${day}, ${date} ${month} ${year}`;
+        }
+        
+        // Time management for last update
+        function getTime(todayDate) {
+            let hour = addZero(todayDate.getHours());
+            let minute = addZero(todayDate.getMinutes());
+            return `${hour}:${minute}`;
+        }
+
+        // Funtion to add zero if hour and minute less than 10
+        function addZero(i) {
+            if (i < 10) {
+                i = "0" + i;
+            }
+            return i;
+        }
+    </script>
+</body>
+
+</html>
